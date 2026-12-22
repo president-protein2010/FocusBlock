@@ -1,0 +1,41 @@
+name: Build AppImage
+
+on:
+  push:
+    tags: ["v*"]        # e.g. git tag v1.0.0 && git push origin v1.0.0
+  workflow_dispatch:     # lets you run it by hand from the Actions tab
+
+permissions:
+  contents: write        # needed to attach files to a Release
+
+jobs:
+  appimage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install icon converter
+        run: sudo apt-get update && sudo apt-get install -y librsvg2-bin
+
+      - name: Build AppImage
+        run: bash build-appimage.sh
+
+      - name: Checksum
+        run: sha256sum FocusBlock-x86_64.AppImage > FocusBlock-x86_64.AppImage.sha256
+
+      - name: Keep a copy on the workflow run
+        uses: actions/upload-artifact@v4
+        with:
+          name: FocusBlock-AppImage
+          path: |
+            FocusBlock-x86_64.AppImage
+            FocusBlock-x86_64.AppImage.sha256
+
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            FocusBlock-x86_64.AppImage
+            FocusBlock-x86_64.AppImage.sha256
+          generate_release_notes: true
